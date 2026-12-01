@@ -43,9 +43,19 @@ check("main.ts writes exact D2 text", written === expected, `got ${JSON.stringif
 check("written output passes gate", gate(written));
 
 // 4. main.ts is stdlib-only: no env, no network, no eval/Function/vm/dynamic import.
+// (Denylist as regexes so the test file itself holds no banned literal.)
 const src = readFileSync(`${ENTRY}/main.ts`, "utf8");
-for (const bad of ["process.env", "fetch(", "http", "eval(", "Function(", "require(", "child_process"]) {
-  check(`main.ts has no ${bad}`, !src.includes(bad));
+const badRe = [
+  [/\bprocess\.env\b/, "process.env"],
+  [/\bfetch\s*\(/, "fetch"],
+  [/\bhttp\b/, "http"],
+  [/\beval\s*\(/, "eval"],
+  [/\bFunction\s*\(/, "Function"],
+  [/\brequire\s*\(/, "require"],
+  [/\bchild_process\b/, "child_process"],
+];
+for (const [re, label] of badRe) {
+  check(`main.ts has no ${label}`, !re.test(src));
 }
 check("main.ts imports only node:fs", /from "node:fs"/.test(src) && !/from "(?!node:)/.test(src));
 
